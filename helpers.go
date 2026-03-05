@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/thestephenstanton/hapi/errors"
+	"github.com/RedVentures/hapi/errors"
 )
 
 // GetQueryParam will return the first value for the key provided and true. If no key was found OR

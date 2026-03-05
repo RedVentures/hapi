@@ -9,8 +9,8 @@ import (
 
 	goerrors "github.com/pkg/errors"
 
+	"github.com/RedVentures/hapi/errors"
 	"github.com/stretchr/testify/assert"
-	"github.com/thestephenstanton/hapi/errors"
 )
 
 // helps with TestRespond

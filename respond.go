@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/thestephenstanton/hapi/errors"
+	"github.com/RedVentures/hapi/errors"
 )
 
 type hapiError interface {
