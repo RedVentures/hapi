@@ -5,13 +5,43 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	goerrors "github.com/pkg/errors"
 
 	"github.com/RedVentures/hapi/errors"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+type trackingResponseWriter struct {
+	header      http.Header
+	statusCode  int
+	wroteHeader bool
+	body        strings.Builder
+}
+
+func (w *trackingResponseWriter) Header() http.Header {
+	if w.header == nil {
+		w.header = make(http.Header)
+	}
+
+	return w.header
+}
+
+func (w *trackingResponseWriter) WriteHeader(statusCode int) {
+	w.wroteHeader = true
+	w.statusCode = statusCode
+}
+
+func (w *trackingResponseWriter) Write(b []byte) (int, error) {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
+
+	return w.body.Write(b)
+}
 
 // helps with TestRespond
 func respondHandler(statusCode int, payload interface{}) func(http.ResponseWriter, *http.Request) {
@@ -33,9 +63,9 @@ func TestRespond(t *testing.T) {
 	}{
 		{
 			desc:               "basic response",
-			statusCode:         42,
+			statusCode:         242,
 			payload:            "hello world",
-			expectedStatusCode: 42,
+			expectedStatusCode: 242,
 			expectedBody:       []byte(`"hello world"`),
 		},
 		{
@@ -79,6 +109,18 @@ func TestRespond(t *testing.T) {
 			assert.Equal(t, tc.expectedBody, actualBody)
 		})
 	}
+}
+
+func TestRespondMarshalFailureDoesNotCommitResponse(t *testing.T) {
+	writer := &trackingResponseWriter{}
+	err := Respond(writer, http.StatusCreated, make(chan int))
+
+	require.Error(t, err)
+	assert.EqualError(t, err, "failed to marshal payload: json: unsupported type: chan int")
+	assert.False(t, writer.wroteHeader)
+	assert.Equal(t, 0, writer.statusCode)
+	assert.Empty(t, writer.body.String())
+	assert.Empty(t, writer.Header().Get("Content-Type"))
 }
 
 // heals with TestRespondError
@@ -337,9 +379,9 @@ func TestChangeConfigDefaults(t *testing.T) {
 		},
 		{
 			desc:                   "empty default error message with not real status code",
-			newDefaultStatusCode:   42,
+			newDefaultStatusCode:   242,
 			newDefaultErrorMessage: "",
-			expectedStatusCode:     42,
+			expectedStatusCode:     242,
 			expectedBody:           fmt.Sprintf(`{"error":"%s"}`, ""),
 		},
 		{

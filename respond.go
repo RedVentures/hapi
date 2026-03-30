@@ -15,10 +15,9 @@ type hapiError interface {
 
 // Respond will marshal and return the payload to the client with a given status code.
 func Respond(w http.ResponseWriter, statusCode int, payload interface{}) error {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-
 	if payload == nil && !Config.ReturnNulls {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(statusCode)
 		return nil
 	}
 
@@ -26,6 +25,9 @@ func Respond(w http.ResponseWriter, statusCode int, payload interface{}) error {
 	if err != nil {
 		return errors.InternalServerError.Wrap(err, "failed to marshal payload")
 	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
 
 	_, err = w.Write(bytes)
 	if err != nil {
